@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- N° de BC de l'établissement sur le bon de livraison -->
+    <template id="report_delivery_document_dsm" inherit_id="stock.report_delivery_document">
+        <xpath expr="//div[@name='div_origin']" position="after">
+            <div t-if="o.dsm_bc_numero" class="col col-3 mw-100 mb-2" name="div_dsm_bc">
+                <strong>N° BC client</strong>
+                <div class="m-0">
+                    <span t-field="o.dsm_bc_numero"/>
+                    <t t-if="o.dsm_bc_date"> du <span t-field="o.dsm_bc_date"/></t>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- N° de BC sur le devis / bon de commande client -->
+    <template id="report_saleorder_document_dsm" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div t-if="doc.dsm_bc_numero" class="col col-auto me-5 mw-100 mb-2" name="dsm_bc">
+                <strong>N° BC client</strong>
+                <div class="m-0">
+                    <span t-field="doc.dsm_bc_numero"/>
+                    <t t-if="doc.dsm_bc_date"> du <span t-field="doc.dsm_bc_date"/></t>
+                </div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

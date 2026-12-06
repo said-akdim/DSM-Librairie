@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_liste_scolaire_form_dsm_commande" model="ir.ui.view">
+        <field name="name">dsm.liste.scolaire.form.commande.client</field>
+        <field name="model">dsm.liste.scolaire</field>
+        <field name="inherit_id" ref="dsm_school_supply_orders.view_liste_scolaire_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_creer_commande_client" type="object"
+                        string="Créer la commande client" class="btn-secondary"
+                        invisible="state == 'brouillon'"
+                        groups="sales_team.group_sale_salesman"/>
+            </xpath>
+            <div name="button_box" position="inside">
+                <button name="action_view_sale_orders" type="object"
+                        class="oe_stat_button" icon="fa-shopping-bag"
+                        invisible="sale_order_count == 0">
+                    <field name="sale_order_count" widget="statinfo" string="Cdes clients"/>
+                </button>
+            </div>
+            <field name="ecole_nom" position="before">
+                <field name="ecole_id"
+                       context="{'default_is_company': True, 'default_dsm_type_client': 'ecole', 'res_partner_search_mode': 'customer'}"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_liste_scolaire_list_dsm_commande" model="ir.ui.view">
+        <field name="name">dsm.liste.scolaire.list.commande.client</field>
+        <field name="model">dsm.liste.scolaire</field>
+        <field name="inherit_id" ref="dsm_school_supply_orders.view_liste_scolaire_list"/>
+        <field name="arch" type="xml">
+            <field name="po_count" position="after">
+                <field name="sale_order_count" string="Cdes clients"/>
+            </field>
+        </field>
+    </record>
+</odoo>

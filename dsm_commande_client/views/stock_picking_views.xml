@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ═══ Formulaire transfert : étapes de préparation ═══ -->
+    <record id="view_picking_form_dsm" model="ir.ui.view">
+        <field name="name">stock.picking.form.dsm</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <button name="action_dsm_commencer_preparation" type="object"
+                        string="Commencer la préparation" class="btn-secondary"
+                        invisible="picking_type_code != 'outgoing' or state in ('draft', 'done', 'cancel') or dsm_prepa_state != 'a_preparer'"/>
+                <button name="action_dsm_marquer_prete" type="object"
+                        string="Marquer prête" class="btn-secondary"
+                        invisible="picking_type_code != 'outgoing' or state in ('draft', 'done', 'cancel') or dsm_prepa_state == 'prete'"/>
+                <button name="action_dsm_reset_preparation" type="object"
+                        string="Remettre à préparer"
+                        invisible="picking_type_code != 'outgoing' or state in ('done', 'cancel') or dsm_prepa_state == 'a_preparer'"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <div class="float-end" invisible="picking_type_code != 'outgoing' or state in ('done', 'cancel')">
+                    <field name="dsm_prepa_state" widget="badge"
+                           decoration-muted="dsm_prepa_state == 'a_preparer'"
+                           decoration-info="dsm_prepa_state == 'en_cours'"
+                           decoration-success="dsm_prepa_state == 'prete'"/>
+                </div>
+            </xpath>
+            <field name="origin" position="after">
+                <field name="dsm_bc_numero" invisible="not dsm_bc_numero"/>
+                <field name="dsm_preparateur_id"
+                       invisible="picking_type_code != 'outgoing'"
+                       readonly="state in ('done', 'cancel')"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- ═══ Liste « À préparer » ═══ -->
+    <record id="view_picking_list_dsm_preparation" model="ir.ui.view">
+        <field name="name">stock.picking.list.dsm.preparation</field>
+        <field name="model">stock.picking</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="À préparer" default_order="scheduled_date, priority desc"
+                  decoration-danger="scheduled_date &lt; current_date and state not in ('done', 'cancel')"
+                  create="0">
+                <field name="priority" widget="priority" nolabel="1"/>
+                <field name="name" decoration-bf="1"/>
+                <field name="partner_id"/>
+                <field name="origin" string="Commande"/>
+                <field name="dsm_bc_numero" optional="show"/>
+                <field name="dsm_canal" optional="show"/>
+                <field name="scheduled_date" widget="remaining_days"/>
+                <field name="backorder_id" string="Reliquat de" optional="show"/>
+                <field name="dsm_preparateur_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="state" widget="badge" optional="show"
+                       decoration-info="state == 'assigned'"
+                       decoration-warning="state in ('confirmed', 'waiting')"/>
+                <field name="dsm_prepa_state" widget="badge"
+                       decoration-muted="dsm_prepa_state == 'a_preparer'"
+                       decoration-info="dsm_prepa_state == 'en_cours'"
+                       decoration-success="dsm_prepa_state == 'prete'"/>
+                <button name="action_dsm_commencer_preparation" type="object"
+                        string="Commencer" icon="fa-play"
+                        invisible="dsm_prepa_state != 'a_preparer'"/>
+                <button name="action_dsm_marquer_prete" type="object"
+                        string="Prête" icon="fa-check"
+                        invisible="dsm_prepa_state != 'en_cours'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_picking_search_dsm" model="ir.ui.view">
+        <field name="name">stock.picking.search.dsm</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="dsm_bc_numero"/>
+                <separator/>
+                <filter string="À préparer" name="dsm_a_preparer"
+                        domain="[('dsm_prepa_state', '=', 'a_preparer')]"/>
+                <filter string="En préparation" name="dsm_en_cours"
+                        domain="[('dsm_prepa_state', '=', 'en_cours')]"/>
+                <filter string="Prêtes" name="dsm_pretes"
+                        domain="[('dsm_prepa_state', '=', 'prete')]"/>
+                <separator/>
+                <filter string="Reliquats" name="dsm_reliquats"
+                        domain="[('backorder_id', '!=', False)]"/>
+                <filter string="Institutionnel" name="dsm_institutionnel"
+                        domain="[('dsm_canal', '=', 'institutionnel')]"/>
+                <filter string="Préparation" name="groupby_dsm_prepa_state"
+                        context="{'group_by': 'dsm_prepa_state'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_dsm_a_preparer" model="ir.actions.act_window">
+        <field name="name">À préparer</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_picking_list_dsm_preparation')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('stock.view_picking_form')})]"/>
+        <field name="domain">[('picking_type_code', '=', 'outgoing'), ('sale_id', '!=', False), ('state', 'not in', ('draft', 'done', 'cancel'))]</field>
+        <field name="context">{'search_default_groupby_dsm_prepa_state': 1}</field>
+        <field name="search_view_id" ref="stock.view_picking_internal_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Rien à préparer</p>
+            <p>Les bons de livraison des commandes confirmées apparaissent ici,
+               triés par date souhaitée. Validez une quantité partielle pour
+               créer automatiquement un reliquat.</p>
+        </field>
+    </record>
+</odoo>

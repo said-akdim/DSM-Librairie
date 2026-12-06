@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_dsm_institutionnel" model="ir.ui.view">
+        <field name="name">res.partner.form.dsm.institutionnel</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_dsm_view_commandes" type="object"
+                        class="oe_stat_button" icon="fa-university"
+                        invisible="not dsm_est_institutionnel"
+                        groups="sales_team.group_sale_salesman">
+                    <field name="dsm_sale_order_count" widget="statinfo" string="Cdes institution."/>
+                </button>
+            </div>
+            <field name="vat" position="after">
+                <field name="dsm_type_client" invisible="parent_id"/>
+                <field name="dsm_ice" invisible="parent_id or not dsm_est_institutionnel"/>
+                <field name="dsm_est_institutionnel" invisible="1"/>
+            </field>
+            <xpath expr="//notebook" position="inside">
+                <page string="Institutionnel" name="dsm_institutionnel"
+                      invisible="not dsm_est_institutionnel or parent_id">
+                    <group>
+                        <group string="Établissement">
+                            <field name="dsm_contact_referent_id"
+                                   context="{'default_parent_id': id, 'default_is_company': False}"/>
+                            <field name="dsm_bc_obligatoire"/>
+                        </group>
+                        <group string="Conditions commerciales" groups="sales_team.group_sale_salesman">
+                            <field name="property_product_pricelist" string="Liste de prix"
+                                   groups="product.group_product_pricelist"/>
+                            <field name="property_payment_term_id" string="Délai de paiement"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_dsm" model="ir.ui.view">
+        <field name="name">res.partner.search.dsm</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="dsm_ice"/>
+                <separator/>
+                <filter string="Institutionnels" name="dsm_institutionnels"
+                        domain="[('dsm_est_institutionnel', '=', True)]"/>
+                <filter string="Écoles" name="dsm_ecoles"
+                        domain="[('dsm_type_client', '=', 'ecole')]"/>
+                <filter string="Entreprises" name="dsm_entreprises"
+                        domain="[('dsm_type_client', '=', 'entreprise')]"/>
+                <filter string="Administrations" name="dsm_administrations"
+                        domain="[('dsm_type_client', '=', 'administration')]"/>
+                <filter string="Type de client" name="groupby_dsm_type_client"
+                        context="{'group_by': 'dsm_type_client'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_dsm_clients_institutionnels" model="ir.actions.act_window">
+        <field name="name">Clients institutionnels</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_company', '=', True)]</field>
+        <field name="context">{'search_default_dsm_institutionnels': 1, 'default_is_company': True, 'default_dsm_type_client': 'ecole', 'res_partner_search_mode': 'customer'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créer un client institutionnel</p>
+            <p>Écoles, entreprises et administrations : ICE, contact référent,
+               liste de prix et délai de paiement dédiés.</p>
+        </field>
+    </record>
+</odoo>
