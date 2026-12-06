@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dsm_liste_commande_wizard_form" model="ir.ui.view">
+        <field name="name">dsm.liste.commande.wizard.form</field>
+        <field name="model">dsm.liste.commande.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Créer la commande client">
+                <group>
+                    <group>
+                        <field name="liste_id" readonly="1" force_save="1"/>
+                        <field name="partner_id"
+                               context="{'res_partner_search_mode': 'customer', 'default_is_company': True, 'default_dsm_type_client': 'ecole'}"/>
+                        <field name="nb_eleves"/>
+                    </group>
+                    <group>
+                        <field name="dsm_bc_numero"/>
+                        <field name="dsm_bc_date"/>
+                        <field name="commitment_date"/>
+                    </group>
+                </group>
+                <field name="ligne_ids">
+                    <list editable="bottom" create="0">
+                        <field name="product_id" readonly="1" force_save="1"/>
+                        <field name="qty_liste" force_save="1"/>
+                        <field name="qty_disponible"/>
+                        <field name="quantite" sum="Total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_creer" type="object" string="Créer la commande"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Annuler" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
