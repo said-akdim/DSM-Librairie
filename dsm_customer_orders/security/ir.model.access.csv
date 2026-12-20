@@ -9,3 +9,5 @@ access_dsm_customer_order_stock,dsm.customer.order stock,model_dsm_customer_orde
 access_dsm_customer_order_line_stock,dsm.customer.order.line stock,model_dsm_customer_order_line,stock.group_stock_user,1,0,0,0
 access_dsm_reception_alert_wizard,dsm.reception.alert.wizard,model_dsm_reception_alert_wizard,stock.group_stock_user,1,1,1,1
 access_dsm_reception_alert_wizard_line,dsm.reception.alert.wizard.line,model_dsm_reception_alert_wizard_line,stock.group_stock_user,1,1,1,1
+access_dsm_reception_alert_wizard_sale,dsm.reception.alert.wizard sale,model_dsm_reception_alert_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_dsm_reception_alert_wizard_line_sale,dsm.reception.alert.wizard.line sale,model_dsm_reception_alert_wizard_line,sales_team.group_sale_salesman,1,1,1,1

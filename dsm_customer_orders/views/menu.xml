@@ -10,6 +10,12 @@
               action="action_dsm_customer_order"
               sequence="10"/>
 
+    <menuitem id="menu_dsm_reserve_from_stock"
+              name="Articles reçus à affecter"
+              parent="menu_dsm_customer_orders_root"
+              action="action_dsm_reserve_from_stock"
+              sequence="15"/>
+
     <menuitem id="menu_dsm_whatsapp_messages"
               name="Messages WhatsApp"
               parent="menu_dsm_customer_orders_root"

@@ -42,4 +42,13 @@
         </field>
     </record>
 
+    <!-- Ouverture manuelle depuis le menu : calcule les articles en stock
+         correspondant aux commandes en attente, puis ouvre l'assistant. -->
+    <record id="action_dsm_reserve_from_stock" model="ir.actions.server">
+        <field name="name">Articles reçus à affecter</field>
+        <field name="model_id" ref="model_dsm_reception_alert_wizard"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_from_stock()</field>
+    </record>
+
 </odoo>

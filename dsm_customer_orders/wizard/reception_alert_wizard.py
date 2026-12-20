@@ -19,6 +19,83 @@ class DsmReceptionAlertWizard(models.TransientModel):
             wiz.line_count = len(wiz.line_ids)
             wiz.client_count = len(wiz.line_ids.mapped('partner_id'))
 
+    # ── Ouverture manuelle depuis le menu (stock disponible) ───────────
+    @api.model
+    def action_open_from_stock(self):
+        """Point d'entrée du menu « Articles reçus à affecter ».
+
+        Calcule, à la demande, les articles actuellement disponibles en stock
+        qui correspondent à des commandes clients en attente (allocation FIFO),
+        puis ouvre l'assistant de réservation pré-rempli.
+        """
+        Line = self.env['dsm.customer.order.line']
+        pending = Line.search(
+            [('qty_pending', '>', 0),
+             ('order_state', 'in', ('confirmed', 'partial'))],
+            order='order_id, id',
+        )
+        if not pending:
+            return self._dsm_notify(
+                _("Aucune commande client en attente de réception."))
+
+        product_ids = pending.mapped('product_id').ids
+        # Stock libre (disponible) par produit dans les emplacements internes.
+        # Lecture en sudo : un vendeur n'a pas forcément accès au stock.
+        quant_data = self.env['stock.quant'].sudo()._read_group(
+            [('product_id', 'in', product_ids),
+             ('location_id.usage', '=', 'internal')],
+            groupby=['product_id'],
+            aggregates=['quantity:sum', 'reserved_quantity:sum'],
+        )
+        available = {
+            product.id: (qty or 0.0) - (reserved or 0.0)
+            for product, qty, reserved in quant_data
+        }
+
+        remaining = dict(available)
+        wizard_lines = []
+        for line in pending:
+            avail = remaining.get(line.product_id.id, 0.0)
+            if avail <= 0:
+                continue
+            alloc = min(avail, line.qty_pending)
+            if alloc <= 0:
+                continue
+            remaining[line.product_id.id] = avail - alloc
+            wizard_lines.append((0, 0, {
+                'order_line_id': line.id,
+                'qty_available': alloc,
+                'qty_to_reserve': alloc,
+            }))
+
+        if not wizard_lines:
+            return self._dsm_notify(_(
+                "Aucun article en stock à réserver pour les commandes en "
+                "attente."))
+
+        wizard = self.create({'line_ids': wizard_lines})
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Articles reçus à affecter aux commandes'),
+            'res_model': 'dsm.reception.alert.wizard',
+            'res_id': wizard.id,
+            'view_mode': 'form',
+            'target': 'new',
+        }
+
+    @api.model
+    def _dsm_notify(self, message):
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _("Rien à réserver"),
+                'message': message,
+                'type': 'info',
+                'sticky': False,
+            },
+        }
+
     def action_reserve(self):
         """Réserve les articles reçus pour chaque client, crée les pickings de
         réservation et notifie les clients par WhatsApp.
@@ -53,11 +130,17 @@ class DsmReceptionAlertWizard(models.TransientModel):
         return {'type': 'ir.actions.act_window_close'}
 
     def _create_reservation_picking(self, order, wiz_lines):
-        """Crée un bon de livraison réservant les articles reçus pour le client."""
-        warehouse = self.env['stock.warehouse'].search(
+        """Crée un bon de livraison réservant les articles reçus pour le client.
+
+        Les opérations de stock sont faites en sudo : l'assistant peut être
+        lancé aussi bien par un magasinier (droits stock) que par un vendeur
+        (droits ventes), sans exiger les deux jeux de droits.
+        """
+        Picking = self.env['stock.picking'].sudo()
+        warehouse = self.env['stock.warehouse'].sudo().search(
             [('company_id', '=', order.company_id.id)], limit=1)
         if not warehouse or not warehouse.out_type_id:
-            return self.env['stock.picking']
+            return Picking.browse()
 
         picking_type = warehouse.out_type_id
         src_location = picking_type.default_location_src_id or warehouse.lot_stock_id
@@ -78,7 +161,7 @@ class DsmReceptionAlertWizard(models.TransientModel):
                 'location_dest_id': dest_location.id,
             }))
 
-        picking = self.env['stock.picking'].create({
+        picking = Picking.create({
             'partner_id': order.partner_id.id,
             'picking_type_id': picking_type.id,
             'location_id': src_location.id,
@@ -86,7 +169,7 @@ class DsmReceptionAlertWizard(models.TransientModel):
             'origin': order.name,
             'move_ids': moves,
         })
-        # Confirme puis tente la réservation du stock reçu
+        # Confirme puis tente la réservation du stock disponible
         picking.action_confirm()
         picking.action_assign()
         return picking

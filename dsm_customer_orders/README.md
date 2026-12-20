@@ -18,6 +18,10 @@ ils sont réservés pour lui et il est prévenu par WhatsApp.
 - Si oui, une **alerte** s'affiche (rattachée à la réception) proposant de
   **réserver** les articles reçus pour les clients concernés (allocation FIFO,
   quantités ajustables).
+- En plus de cette alerte automatique, un **menu dédié « Articles reçus à
+  affecter »** permet, à tout moment, de lister les articles **disponibles en
+  stock** correspondant à des commandes en attente et de les réserver
+  manuellement (même logique FIFO et notification WhatsApp).
 - Après réservation : création d'un **bon de livraison de réservation** par
   commande et **WhatsApp automatique** au client (articles reçus + référence
   de retrait).
