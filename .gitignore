@@ -36,6 +36,10 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# python (Odoo modules)
+__pycache__/
+*.py[cod]
+
 app-example
 
 # generated native folders

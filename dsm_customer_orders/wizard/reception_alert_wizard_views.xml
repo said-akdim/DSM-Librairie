@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_dsm_reception_alert_wizard_form" model="ir.ui.view">
+        <field name="name">dsm.reception.alert.wizard.form</field>
+        <field name="model">dsm.reception.alert.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Articles commandés reçus">
+                <div class="alert alert-info" role="alert">
+                    <i class="fa fa-bell"/>
+                    <b> Des articles reçus correspondent à des commandes clients
+                    en attente.</b>
+                    Vérifiez les quantités à réserver puis validez : les
+                    articles seront réservés et les clients prévenus par
+                    WhatsApp.
+                </div>
+
+                <group>
+                    <field name="client_count" readonly="1"/>
+                    <field name="line_count" readonly="1"/>
+                </group>
+
+                <field name="line_ids">
+                    <list editable="bottom" create="false" delete="true">
+                        <field name="order_id" readonly="1"/>
+                        <field name="partner_id" readonly="1"/>
+                        <field name="product_id" readonly="1"/>
+                        <field name="qty_pending" readonly="1"/>
+                        <field name="qty_available" readonly="1"/>
+                        <field name="qty_to_reserve"/>
+                    </list>
+                </field>
+
+                <footer>
+                    <button name="action_reserve" type="object"
+                            string="✅ Réserver et notifier les clients"
+                            class="btn-primary"/>
+                    <button string="Plus tard" class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

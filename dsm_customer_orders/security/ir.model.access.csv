@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_dsm_customer_order_user,dsm.customer.order user,model_dsm_customer_order,sales_team.group_sale_salesman,1,1,1,0
+access_dsm_customer_order_manager,dsm.customer.order manager,model_dsm_customer_order,sales_team.group_sale_manager,1,1,1,1
+access_dsm_customer_order_line_user,dsm.customer.order.line user,model_dsm_customer_order_line,sales_team.group_sale_salesman,1,1,1,1
+access_dsm_customer_order_line_manager,dsm.customer.order.line manager,model_dsm_customer_order_line,sales_team.group_sale_manager,1,1,1,1
+access_dsm_whatsapp_message_user,dsm.whatsapp.message user,model_dsm_whatsapp_message,sales_team.group_sale_salesman,1,0,1,0
+access_dsm_whatsapp_message_manager,dsm.whatsapp.message manager,model_dsm_whatsapp_message,sales_team.group_sale_manager,1,1,1,1
+access_dsm_customer_order_stock,dsm.customer.order stock,model_dsm_customer_order,stock.group_stock_user,1,0,0,0
+access_dsm_customer_order_line_stock,dsm.customer.order.line stock,model_dsm_customer_order_line,stock.group_stock_user,1,0,0,0
+access_dsm_reception_alert_wizard,dsm.reception.alert.wizard,model_dsm_reception_alert_wizard,stock.group_stock_user,1,1,1,1
+access_dsm_reception_alert_wizard_line,dsm.reception.alert.wizard.line,model_dsm_reception_alert_wizard_line,stock.group_stock_user,1,1,1,1

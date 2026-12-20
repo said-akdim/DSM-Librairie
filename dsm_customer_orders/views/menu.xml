@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_dsm_customer_orders_root"
+              name="Commandes Clients"
+              sequence="45"/>
+
+    <menuitem id="menu_dsm_customer_orders"
+              name="Commandes"
+              parent="menu_dsm_customer_orders_root"
+              action="action_dsm_customer_order"
+              sequence="10"/>
+
+    <menuitem id="menu_dsm_whatsapp_messages"
+              name="Messages WhatsApp"
+              parent="menu_dsm_customer_orders_root"
+              action="action_dsm_whatsapp_message"
+              sequence="20"
+              groups="sales_team.group_sale_manager"/>
+
+    <menuitem id="menu_dsm_customer_orders_config"
+              name="Configuration"
+              parent="menu_dsm_customer_orders_root"
+              sequence="90"
+              groups="sales_team.group_sale_manager"/>
+
+    <menuitem id="menu_dsm_whatsapp_settings"
+              name="Paramètres WhatsApp"
+              parent="menu_dsm_customer_orders_config"
+              action="base_setup.action_general_configuration"
+              sequence="10"/>
+</odoo>

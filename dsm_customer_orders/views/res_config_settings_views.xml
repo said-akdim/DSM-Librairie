@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_dsm_res_config_settings" model="ir.ui.view">
+        <field name="name">res.config.settings.dsm.whatsapp</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="DSM WhatsApp" name="dsm_customer_orders">
+                    <block title="Notifications WhatsApp clients"
+                           name="dsm_whatsapp_block">
+                        <setting string="Fournisseur d'envoi"
+                                 help="Mode d'envoi des notifications WhatsApp.">
+                            <field name="dsm_whatsapp_provider"/>
+                            <field name="dsm_whatsapp_default_country_code"/>
+                        </setting>
+                        <setting string="Meta WhatsApp Cloud API"
+                                 invisible="dsm_whatsapp_provider != 'meta'"
+                                 help="Identifiants de l'API WhatsApp Cloud de Meta.">
+                            <field name="dsm_whatsapp_meta_phone_number_id"/>
+                            <field name="dsm_whatsapp_meta_access_token"
+                                   password="True"/>
+                            <field name="dsm_whatsapp_meta_api_version"/>
+                        </setting>
+                        <setting string="Webhook générique"
+                                 invisible="dsm_whatsapp_provider != 'generic'"
+                                 help="URL appelée en POST avec {phone, message}.">
+                            <field name="dsm_whatsapp_generic_url"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

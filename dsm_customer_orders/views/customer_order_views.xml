@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         Vue liste des commandes clients
+    ════════════════════════════════════════════════════════════════════ -->
+    <record id="view_dsm_customer_order_list" model="ir.ui.view">
+        <field name="name">dsm.customer.order.list</field>
+        <field name="model">dsm.customer.order</field>
+        <field name="arch" type="xml">
+            <list string="Commandes clients"
+                  decoration-muted="state == 'cancel'"
+                  decoration-info="state == 'confirmed'"
+                  decoration-warning="state == 'partial'"
+                  decoration-success="state in ('ready', 'done')">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="date_order"/>
+                <field name="user_id" optional="show"/>
+                <field name="line_count" string="Articles"/>
+                <field name="qty_pending_total" string="En attente"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'confirmed'"
+                       decoration-warning="state == 'partial'"
+                       decoration-success="state in ('ready', 'done')"
+                       decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         Vue formulaire d'une commande client
+    ════════════════════════════════════════════════════════════════════ -->
+    <record id="view_dsm_customer_order_form" model="ir.ui.view">
+        <field name="name">dsm.customer.order.form</field>
+        <field name="model">dsm.customer.order</field>
+        <field name="arch" type="xml">
+            <form string="Commande client">
+                <header>
+                    <button name="action_confirm" type="object"
+                            string="✅ Valider la commande"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_set_done" type="object"
+                            string="📦 Marquer comme livrée"
+                            class="btn-primary"
+                            invisible="state not in ('ready', 'partial')"/>
+                    <button name="action_reset_to_draft" type="object"
+                            string="Remettre en brouillon"
+                            invisible="state not in ('confirmed', 'cancel')"/>
+                    <button name="action_cancel" type="object"
+                            string="Annuler"
+                            invisible="state in ('draft', 'cancel', 'done')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,partial,ready,done"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_whatsapp"
+                                icon="fa-whatsapp"
+                                invisible="whatsapp_count == 0">
+                            <field name="whatsapp_count" widget="statinfo"
+                                   string="WhatsApp"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <group>
+                        <group string="Client">
+                            <field name="partner_id"
+                                   readonly="state not in ('draft',)"/>
+                            <field name="partner_mobile"/>
+                            <field name="partner_phone"/>
+                        </group>
+                        <group string="Informations">
+                            <field name="date_order"/>
+                            <field name="user_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Articles" name="lines">
+                            <field name="line_ids"
+                                   readonly="state in ('done', 'cancel')">
+                                <list editable="bottom"
+                                      decoration-success="state == 'reserved'"
+                                      decoration-muted="state in ('delivered', 'cancel')">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="product_barcode" optional="show"/>
+                                    <field name="qty_ordered"/>
+                                    <field name="qty_reserved" readonly="1"/>
+                                    <field name="qty_pending" readonly="1"/>
+                                    <field name="price_unit" optional="hide"/>
+                                    <field name="delivery_picking_id"
+                                           readonly="1" optional="show"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'reserved'"
+                                           decoration-info="state == 'pending'"
+                                           decoration-muted="state in ('delivered', 'cancel')"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer" colspan="2">
+                                <field name="qty_ordered_total"/>
+                                <field name="qty_reserved_total"/>
+                                <field name="qty_pending_total"/>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Notes internes…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         Vue recherche
+    ════════════════════════════════════════════════════════════════════ -->
+    <record id="view_dsm_customer_order_search" model="ir.ui.view">
+        <field name="name">dsm.customer.order.search</field>
+        <field name="model">dsm.customer.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="line_ids" string="Article"
+                       filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="draft" string="Brouillon"
+                        domain="[('state', '=', 'draft')]"/>
+                <filter name="confirmed" string="Confirmées"
+                        domain="[('state', '=', 'confirmed')]"/>
+                <filter name="pending" string="En attente de réception"
+                        domain="[('state', 'in', ('confirmed', 'partial'))]"/>
+                <filter name="ready" string="Prêtes à retirer"
+                        domain="[('state', '=', 'ready')]"/>
+                <separator/>
+                <filter name="my_orders" string="Mes commandes"
+                        domain="[('user_id', '=', uid)]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_partner" string="Client"
+                            context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_state" string="État"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Vendeur"
+                            context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         Action principale
+    ════════════════════════════════════════════════════════════════════ -->
+    <record id="action_dsm_customer_order" model="ir.actions.act_window">
+        <field name="name">Commandes Clients</field>
+        <field name="res_model">dsm.customer.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_dsm_customer_order_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créer une nouvelle commande client
+            </p>
+            <p>
+                Enregistrez les articles commandés par un client. À la
+                validation, le client reçoit un WhatsApp récapitulatif. Dès la
+                réception des marchandises, le système propose de réserver les
+                articles et prévient automatiquement le client.
+            </p>
+        </field>
+    </record>
+
+</odoo>

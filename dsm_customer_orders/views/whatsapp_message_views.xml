@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_dsm_whatsapp_message_list" model="ir.ui.view">
+        <field name="name">dsm.whatsapp.message.list</field>
+        <field name="model">dsm.whatsapp.message</field>
+        <field name="arch" type="xml">
+            <list string="Messages WhatsApp"
+                  decoration-success="state == 'sent'"
+                  decoration-danger="state == 'error'"
+                  decoration-muted="state == 'logged'">
+                <field name="create_date"/>
+                <field name="partner_id"/>
+                <field name="phone"/>
+                <field name="order_id"/>
+                <field name="provider"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'sent'"
+                       decoration-danger="state == 'error'"
+                       decoration-muted="state == 'logged'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dsm_whatsapp_message_form" model="ir.ui.view">
+        <field name="name">dsm.whatsapp.message.form</field>
+        <field name="model">dsm.whatsapp.message</field>
+        <field name="arch" type="xml">
+            <form string="Message WhatsApp">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="phone"/>
+                            <field name="order_id"/>
+                        </group>
+                        <group>
+                            <field name="provider"/>
+                            <field name="state"/>
+                        </group>
+                    </group>
+                    <group string="Message">
+                        <field name="body" nolabel="1"/>
+                    </group>
+                    <group string="Erreur" invisible="state != 'error'">
+                        <field name="error_message" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dsm_whatsapp_message" model="ir.actions.act_window">
+        <field name="name">Messages WhatsApp</field>
+        <field name="res_model">dsm.whatsapp.message</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
