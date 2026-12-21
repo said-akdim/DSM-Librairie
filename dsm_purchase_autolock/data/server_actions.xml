@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dans la liste des bons : Actions > Verrouiller les bons entièrement reçus -->
+    <record id="action_server_lock_fully_received" model="ir.actions.server">
+        <field name="name">Verrouiller les bons entièrement reçus</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="groups_id" eval="[(4, ref('purchase.group_purchase_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_dsm_lock_fully_received()</field>
+    </record>
+
+    <!-- Menu : traite tous les bons confirmés d'un coup -->
+    <record id="action_server_lock_all_fully_received" model="ir.actions.server">
+        <field name="name">Verrouiller tous les bons entièrement reçus</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="state">code</field>
+        <field name="code">action = model.browse().action_dsm_lock_fully_received()</field>
+    </record>
+
+    <menuitem id="menu_lock_all_fully_received"
+              name="Verrouiller les bons reçus"
+              parent="purchase.menu_procurement_management"
+              action="action_server_lock_all_fully_received"
+              groups="purchase.group_purchase_manager"
+              sequence="99"/>
+</odoo>
