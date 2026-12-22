@@ -6,7 +6,9 @@ import { Platform } from "react-native";
    - Web (localhost) → localhost direct
 ══════════════════════════════════════ */
 
-const ODOO_PROD = "http://94.130.90.253:9069";
+// Production : www.dsm.ma (serveur 167.235.80.70). Ne pas utiliser
+// www.dsm.ma ici : Cloudflare y bloque les appels automatiques.
+const ODOO_PROD = "https://backend.dsm.ma";
 
 export const ODOO_URL = Platform.OS === "web"
   ? "http://localhost:8069"
@@ -14,8 +16,9 @@ export const ODOO_URL = Platform.OS === "web"
 
 export const WS_URL = Platform.OS === "web"
   ? "ws://localhost:8090"
-  : "ws://94.130.90.253:8090";
+  // Attention : le port 8090 n'est pas encore ouvert sur le serveur actuel.
+  : "ws://backend.dsm.ma:8090";
 
-export const ODOO_DB = "agora-prod";
+export const ODOO_DB = "prod";
 
 export default { ODOO_URL, WS_URL, ODOO_DB };
