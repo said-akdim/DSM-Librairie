@@ -25,6 +25,7 @@ class ProductTemplate(models.Model):
     def _compute_pending_purchase_line_ids(self):
         for product in self:
             # Mêmes lignes que le compteur « PO actifs » (dsm_book_supplier).
+            # Une fiche archivée peut n'avoir aucune variante active.
             product.pending_purchase_line_ids = (
-                product.product_variant_id
-                and product._pending_purchase_moves().purchase_line_id.ids)
+                product._pending_purchase_moves().purchase_line_id
+                if product.product_variant_id else False)

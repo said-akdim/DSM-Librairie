@@ -83,3 +83,10 @@ class TestBookTabs(TransactionCase):
             form.name = 'Nouveau livre'
         self.assertFalse(form.record.availability_line_ids)
         self.assertFalse(form.record.pending_purchase_line_ids)
+
+    def test_archived_book_without_active_variant(self):
+        self.book.action_archive()
+        self.book.invalidate_recordset()
+        self.assertFalse(self.book.product_variant_id)
+        self.assertFalse(self.book.pending_purchase_line_ids)
+        self.assertEqual(len(self.book.availability_line_ids), 3)
