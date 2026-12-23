@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_template_book_tabs" model="ir.ui.view">
+        <field name="name">product.template.book.tabs</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="dsm_book_supplier.view_product_template_form_book"/>
+        <field name="arch" type="xml">
+
+            <!-- Distributeurs -->
+            <page name="book_suppliers" position="attributes">
+                <attribute name="string">Distributeurs</attribute>
+            </page>
+            <xpath expr="//page[@name='book_suppliers']/div[hasclass('alert')]" position="replace">
+                <p class="text-muted">
+                    Glissez les lignes pour changer la priorité : la première est prioritaire.
+                    Les lignes en bleu viennent des états de stock des fournisseurs.
+                </p>
+            </xpath>
+
+            <xpath expr="//field[@name='seller_ids']/list/field[@name='delay']" position="attributes">
+                <attribute name="string">Délai (j)</attribute>
+            </xpath>
+            <xpath expr="//field[@name='seller_ids']/list/field[@name='min_qty']" position="attributes">
+                <attribute name="string">Qté min.</attribute>
+            </xpath>
+
+            <!-- Réassort automatique -->
+            <page name="auto_reorder" position="attributes">
+                <attribute name="string">Réassort</attribute>
+            </page>
+            <field name="auto_reorder_enabled" position="attributes">
+                <attribute name="widget">boolean_toggle</attribute>
+            </field>
+            <xpath expr="//page[@name='auto_reorder']/div[hasclass('alert')]" position="replace">
+                <p class="text-muted" invisible="auto_reorder_enabled">
+                    Le réassort automatique est désactivé pour ce livre.
+                </p>
+                <p class="text-muted" invisible="not auto_reorder_enabled">
+                    Un bon de commande brouillon sera créé chez le distributeur prioritaire
+                    qui a du stock. Il restera à valider par le libraire.
+                </p>
+            </xpath>
+
+            <!-- Disponibilité -->
+            <page name="availability" position="attributes">
+                <attribute name="string">Disponibilité</attribute>
+            </page>
+            <field name="best_supplier_id" position="before">
+                <field name="qty_available" string="Stock du magasin" readonly="1"/>
+            </field>
+            <xpath expr="//page[@name='availability']/separator" position="attributes">
+                <attribute name="string">Chez les distributeurs</attribute>
+            </xpath>
+            <field name="availability_summary" position="replace">
+                <p class="text-muted" invisible="availability_line_ids">
+                    Aucun distributeur sur ce livre.
+                </p>
+                <field name="availability_line_ids" readonly="1" nolabel="1"
+                       invisible="not availability_line_ids">
+                    <list no_open="1" create="0" delete="0"
+                          decoration-muted="dsm_stock_state == 'unknown'">
+                        <field name="partner_id" string="Distributeur"/>
+                        <field name="dsm_stock_state" widget="badge"
+                               decoration-success="dsm_stock_state == 'available'"
+                               decoration-danger="dsm_stock_state == 'out'"
+                               decoration-muted="dsm_stock_state == 'unknown'"/>
+                        <field name="dsm_stock_qty"
+                               invisible="dsm_stock_state == 'unknown'"/>
+                        <field name="dsm_stock_currency_id" column_invisible="1"/>
+                        <field name="dsm_stock_price"
+                               invisible="dsm_stock_state != 'available'"/>
+                        <field name="delay" string="Délai (j)"
+                               invisible="dsm_stock_state != 'available'"/>
+                        <field name="dsm_stock_date"/>
+                    </list>
+                </field>
+            </field>
+
+            <!-- Commandes en cours -->
+            <page name="pending_purchases" position="attributes">
+                <attribute name="string">Commandes en cours</attribute>
+            </page>
+            <xpath expr="//page[@name='pending_purchases']//field[@name='pending_purchase_count']" position="attributes">
+                <attribute name="string">Bons de commande</attribute>
+            </xpath>
+            <field name="pending_purchase_qty" position="attributes">
+                <attribute name="string">Exemplaires à recevoir</attribute>
+            </field>
+            <xpath expr="//page[@name='pending_purchases']/separator" position="attributes">
+                <attribute name="string">Détail par commande</attribute>
+            </xpath>
+            <field name="pending_purchase_summary" position="replace">
+                <p class="text-muted" invisible="pending_purchase_line_ids">
+                    Aucune commande en cours pour ce livre.
+                </p>
+                <field name="pending_purchase_line_ids" readonly="1" nolabel="1"
+                       invisible="not pending_purchase_line_ids">
+                    <list no_open="1" create="0" delete="0">
+                        <field name="order_id" string="Commande"/>
+                        <field name="partner_id" string="Fournisseur"/>
+                        <field name="date_planned" string="Prévue le" widget="date" width="110px"/>
+                        <field name="product_qty" string="Commandé"/>
+                        <field name="qty_received" string="Reçu"/>
+                        <field name="dsm_qty_to_receive" string="À recevoir" decoration-bf="1" sum="Total"/>
+                    </list>
+                </field>
+            </field>
+
+            <!-- Réservations clients -->
+            <page name="reservations" position="attributes">
+                <attribute name="string">Réservations</attribute>
+            </page>
+            <xpath expr="//page[@name='reservations']//field[@name='reservation_count']" position="attributes">
+                <attribute name="string">Réservations</attribute>
+            </xpath>
+            <field name="reservation_qty_total" position="attributes">
+                <attribute name="string">Exemplaires</attribute>
+            </field>
+            <field name="qty_free_dsm" position="attributes">
+                <attribute name="string">Stock libre</attribute>
+            </field>
+            <xpath expr="//page[@name='reservations']/separator[1]" position="replace"/>
+            <field name="reservation_summary" position="replace"/>
+            <xpath expr="//page[@name='reservations']/separator" position="after">
+                <p class="text-muted" invisible="reservation_count">
+                    Aucune réservation en cours pour ce livre.
+                </p>
+            </xpath>
+            <field name="reservation_ids" position="replace">
+                <field name="reservation_ids" readonly="1" invisible="not reservation_count">
+                    <list create="false" edit="false" delete="false">
+                        <field name="is_overdue" column_invisible="1"/>
+                        <field name="partner_id"/>
+                        <field name="reservation_type_id"/>
+                        <field name="qty_reserved" string="Réservé"/>
+                        <field name="qty_remaining" decoration-bf="1" sum="Total"/>
+                        <field name="date_deadline" string="Date limite"
+                               decoration-danger="is_overdue"/>
+                        <field name="state" widget="badge"
+                               decoration-info="state == 'confirmed'"
+                               decoration-warning="state == 'partial'"/>
+                    </list>
+                </field>
+            </field>
+        </field>
+    </record>
+</odoo>
