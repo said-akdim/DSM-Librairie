@@ -54,11 +54,23 @@ class TestBookTabs(TransactionCase):
                 'product_qty': 5, 'price_unit': 40})],
         } for partner in (self.nationale, self.diwan)])
         orders[0].button_confirm()
-        orders[0].order_line.qty_received = 2
+        picking = orders[0].picking_ids
+        picking.move_ids.quantity = 2
+        picking.move_ids.picked = True
+        picking._action_done()  # réception partielle : le reliquat reste ouvert
+        orders[0].button_done()
+        self.book.invalidate_recordset()
         lines = self.book.pending_purchase_line_ids
         self.assertEqual(lines, orders[0].order_line, "Une demande de prix ne compte pas")
         self.assertEqual(lines.dsm_qty_to_receive, 3)
         self.assertEqual(self.book.pending_purchase_qty, 3)
+        self.assertEqual(self.book.pending_purchase_count, 1)
+
+        # Reliquat annulé : plus rien n'est attendu.
+        orders[0].picking_ids.filtered(lambda p: p.state != 'done').action_cancel()
+        self.book.invalidate_recordset()
+        self.assertFalse(self.book.pending_purchase_line_ids)
+        self.assertEqual(self.book.pending_purchase_qty, 0)
 
     def test_form_saves_without_changing_sellers(self):
         before = self.book.seller_ids.ids

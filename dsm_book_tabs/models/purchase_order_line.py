@@ -9,7 +9,10 @@ class PurchaseOrderLine(models.Model):
         compute='_compute_dsm_qty_to_receive',
     )
 
-    @api.depends('product_qty', 'qty_received')
+    @api.depends('move_ids.state', 'move_ids.product_uom_qty')
     def _compute_dsm_qty_to_receive(self):
+        # Même règle que « PO actifs » (dsm_book_supplier) : les réceptions ouvertes.
         for line in self:
-            line.dsm_qty_to_receive = max(0.0, line.product_qty - line.qty_received)
+            line.dsm_qty_to_receive = sum(line.move_ids.filtered(
+                lambda m: m.picking_type_id.code == 'incoming'
+                and m.state not in ('done', 'cancel')).mapped('product_uom_qty'))

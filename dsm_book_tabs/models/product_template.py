@@ -26,4 +26,5 @@ class ProductTemplate(models.Model):
         for product in self:
             # Mêmes lignes que le compteur « PO actifs » (dsm_book_supplier).
             product.pending_purchase_line_ids = (
-                product.product_variant_id and product._pending_purchase_lines().ids)
+                product.product_variant_id
+                and product._pending_purchase_moves().purchase_line_id.ids)
