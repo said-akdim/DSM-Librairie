@@ -98,7 +98,7 @@
                     <list no_open="1" create="0" delete="0">
                         <field name="order_id" string="Commande"/>
                         <field name="partner_id" string="Fournisseur"/>
-                        <field name="date_planned" string="Prévue le" widget="date" width="110px"/>
+                        <field name="date_planned" string="Prévue le" options="{'show_time': false}" width="110px"/>
                         <field name="product_qty" string="Commandé"/>
                         <field name="qty_received" string="Reçu"/>
                         <field name="dsm_qty_to_receive" string="À recevoir" decoration-bf="1" sum="Total"/>
