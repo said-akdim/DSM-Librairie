@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_dsm_commandes_root"
+              name="Commandes DSM"
+              parent="sale.sale_menu_root"
+              groups="sales_team.group_sale_salesman"
+              sequence="15"/>
+
+    <menuitem id="menu_dsm_suivi_commandes"
+              name="Suivi des commandes"
+              parent="menu_dsm_commandes_root"
+              action="action_dsm_suivi_commandes"
+              sequence="10"/>
+
+    <menuitem id="menu_dsm_commandes_institutionnelles"
+              name="Commandes institutionnelles"
+              parent="menu_dsm_commandes_root"
+              action="action_dsm_commandes_institutionnelles"
+              sequence="20"/>
+
+    <menuitem id="menu_dsm_commandes_comptoir"
+              name="Commandes comptoir"
+              parent="menu_dsm_commandes_root"
+              action="action_dsm_commandes_comptoir"
+              sequence="30"/>
+
+    <menuitem id="menu_dsm_a_preparer"
+              name="À préparer"
+              parent="menu_dsm_commandes_root"
+              action="action_dsm_a_preparer"
+              groups="stock.group_stock_user"
+              sequence="40"/>
+
+    <menuitem id="menu_dsm_clients_institutionnels"
+              name="Clients institutionnels"
+              parent="menu_dsm_commandes_root"
+              action="action_dsm_clients_institutionnels"
+              sequence="50"/>
+
+    <!-- Accès direct depuis Inventaire > Opérations -->
+    <menuitem id="menu_dsm_a_preparer_stock"
+              name="Commandes clients à préparer"
+              parent="stock.menu_stock_warehouse_mgmt"
+              action="action_dsm_a_preparer"
+              sequence="4"/>
+</odoo>

@@ -158,33 +158,62 @@ export function OngletBonsReduction({ client }: { client: any }) {
 export function OngletSuiviCommandes({ client }: { client: any }) {
   const [commandes, setCommandes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [ouverte, setOuverte] = useState<number | null>(null);
 
-  useEffect(() => {
-    const charger = async () => {
-      await odooAuthAdmin();
-      const result = await odooCall("sale.order", "search_read",
+  const charger = async () => {
+    setLoading(true);
+    await odooAuthAdmin();
+    // Module dsm_commande_client : statut de suivi détaillé
+    let result = await odooCall("sale.order", "dsm_get_suivi_commandes", [client.id], { limit: 20 });
+    if (!Array.isArray(result)) {
+      // Repli si le module n'est pas installé : statut Odoo standard
+      result = await odooCall("sale.order", "search_read",
         [[["partner_id", "=", client.id]]],
         { fields: ["name", "amount_total", "state", "date_order"], limit: 20, order: "date_order desc" }
       );
-      if (result) setCommandes(result);
-      setLoading(false);
-    };
-    charger();
-  }, [client.id]);
+    }
+    setCommandes(Array.isArray(result) ? result : []);
+    setLoading(false);
+  };
 
-  const statutLabel: Record<string, { label: string; couleur: string; emoji: string }> = {
+  useEffect(() => { charger(); }, [client.id]);
+
+  const statutSuivi: Record<string, { couleur: string; emoji: string }> = {
+    recue: { couleur: "#8AAABF", emoji: "📝" },
+    confirmee: { couleur: "#1A6FFF", emoji: "✅" },
+    en_preparation: { couleur: "#9B59B6", emoji: "📦" },
+    prete: { couleur: "#16A085", emoji: "🛍️" },
+    partielle: { couleur: "#F5A623", emoji: "🚚" },
+    livree: { couleur: "#27AE60", emoji: "🎉" },
+    facturee: { couleur: "#27AE60", emoji: "🧾" },
+    annulee: { couleur: "#E74C3C", emoji: "❌" },
+  };
+  const statutStandard: Record<string, { label: string; couleur: string; emoji: string }> = {
     draft: { label: "Brouillon", couleur: "#8AAABF", emoji: "📝" },
     sent: { label: "Envoyé", couleur: "#1A6FFF", emoji: "📨" },
     sale: { label: "Confirmé", couleur: "#27AE60", emoji: "✅" },
     done: { label: "Terminé", couleur: "#F5A623", emoji: "🎉" },
     cancel: { label: "Annulé", couleur: "#E74C3C", emoji: "❌" },
   };
+  const etapes = ["recue", "confirmee", "en_preparation", "prete", "livree"];
+
+  const statutDe = (cmd: any) => {
+    if (cmd.dsm_statut) {
+      const s = statutSuivi[cmd.dsm_statut] || { couleur: "#8AAABF", emoji: "📦" };
+      return { ...s, label: cmd.dsm_statut_label || cmd.dsm_statut };
+    }
+    return statutStandard[cmd.state] || { label: cmd.state, couleur: "#8AAABF", emoji: "📦" };
+  };
+  const formatDate = (d: string) => d ? new Date(d.replace(" ", "T") + "Z").toLocaleDateString("fr-FR") : "";
 
   return (
     <ScrollView style={es.container}>
       <View style={es.header}>
         <Text style={es.headerTitre}>📦 Mes Commandes</Text>
         <Text style={es.headerSous}>{commandes.length} commande(s) dans Odoo</Text>
+        <TouchableOpacity onPress={charger}>
+          <Text style={[es.headerSous, { textDecorationLine: "underline" }]}>🔄 Actualiser</Text>
+        </TouchableOpacity>
       </View>
       {loading ? <ActivityIndicator color="#1A6FFF" style={{ marginTop: 40 }} /> :
         commandes.length === 0
@@ -193,9 +222,14 @@ export function OngletSuiviCommandes({ client }: { client: any }) {
               <Text style={es.emptyTxt}>Aucune commande</Text>
             </View>
           : commandes.map((cmd, i) => {
-            const statut = statutLabel[cmd.state] || { label: cmd.state, couleur: "#8AAABF", emoji: "📦" };
+            const statut = statutDe(cmd);
+            const etapeIdx = etapes.indexOf(
+              cmd.dsm_statut === "facturee" ? "livree" : cmd.dsm_statut === "partielle" ? "prete" : cmd.dsm_statut
+            );
+            const estOuverte = ouverte === cmd.id;
             return (
-              <View key={i} style={es.commandeCard}>
+              <TouchableOpacity key={cmd.id ?? i} style={es.commandeCard} activeOpacity={0.8}
+                onPress={() => setOuverte(estOuverte ? null : cmd.id)}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
                   <Text style={es.commandeCode}>{cmd.name}</Text>
                   <View style={[es.statutBadge, { backgroundColor: statut.couleur + "20", borderColor: statut.couleur }]}>
@@ -203,8 +237,29 @@ export function OngletSuiviCommandes({ client }: { client: any }) {
                   </View>
                 </View>
                 <Text style={es.commandeTotal}>{cmd.amount_total?.toFixed(2)} DH</Text>
-                <Text style={es.commandeDate}>{new Date(cmd.date_order).toLocaleDateString("fr-FR")}</Text>
-              </View>
+                <Text style={es.commandeDate}>Commandé le {formatDate(cmd.date_order)}</Text>
+                {!!cmd.dsm_bc_numero && <Text style={es.commandeDate}>BC : {cmd.dsm_bc_numero}</Text>}
+                {!!cmd.commitment_date && <Text style={es.commandeDate}>Livraison souhaitée : {formatDate(cmd.commitment_date)}</Text>}
+                {etapeIdx >= 0 && (
+                  <View style={{ flexDirection: "row", marginTop: 10, gap: 4 }}>
+                    {etapes.map((e, k) => (
+                      <View key={e} style={{ flex: 1, height: 5, borderRadius: 3,
+                        backgroundColor: k <= etapeIdx ? statut.couleur : "#E3ECF5" }} />
+                    ))}
+                  </View>
+                )}
+                {cmd.dsm_qty_commandee > 0 && (
+                  <Text style={[es.commandeDate, { marginTop: 6 }]}>
+                    Livré : {cmd.dsm_qty_livree} / {cmd.dsm_qty_commandee} article(s) ({cmd.dsm_taux_livraison} %)
+                  </Text>
+                )}
+                {estOuverte && Array.isArray(cmd.lignes) && cmd.lignes.map((l: any, k: number) => (
+                  <View key={k} style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
+                    <Text style={[es.commandeDate, { flex: 1, color: "#333" }]} numberOfLines={1}>{l.produit}</Text>
+                    <Text style={es.commandeDate}>{l.qty_livree} / {l.qty_commandee}</Text>
+                  </View>
+                ))}
+              </TouchableOpacity>
             );
           })
       }

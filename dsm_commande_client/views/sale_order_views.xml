@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ═══ Formulaire commande ═══ -->
+    <record id="view_order_form_dsm" model="ir.ui.view">
+        <field name="name">sale.order.form.dsm</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_dsm_view_preparation" type="object"
+                        class="oe_stat_button" icon="fa-dropbox"
+                        invisible="state != 'sale' or dsm_statut in ('livree', 'facturee')">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Préparation</span>
+                        <span class="o_stat_value">
+                            <field name="dsm_taux_livraison" widget="integer"/> % livré
+                        </span>
+                    </div>
+                </button>
+            </div>
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="float-end">
+                    <field name="dsm_statut" widget="badge"
+                           decoration-muted="dsm_statut in ('recue', 'annulee')"
+                           decoration-info="dsm_statut in ('confirmee', 'en_preparation')"
+                           decoration-primary="dsm_statut == 'prete'"
+                           decoration-warning="dsm_statut == 'partielle'"
+                           decoration-success="dsm_statut in ('livree', 'facturee')"/>
+                </div>
+            </xpath>
+            <xpath expr="//group[@name='partner_details']/field[@name='partner_id']" position="after">
+                <field name="dsm_canal" widget="radio" options="{'horizontal': true}"
+                       readonly="state in ['cancel', 'sale']"/>
+            </xpath>
+            <xpath expr="//group[@name='order_details']" position="inside">
+                <field name="dsm_bc_numero" invisible="dsm_canal != 'institutionnel'"
+                       readonly="state == 'cancel' or locked"/>
+                <field name="dsm_bc_date" invisible="dsm_canal != 'institutionnel'"
+                       readonly="state == 'cancel' or locked"/>
+                <field name="commitment_date" string="Livraison souhaitée"
+                       invisible="dsm_canal != 'institutionnel'"
+                       readonly="state == 'cancel' or locked"/>
+                <field name="dsm_liste_id" invisible="not dsm_liste_id" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ═══ Listes devis / commandes ═══ -->
+    <record id="view_quotation_tree_dsm" model="ir.ui.view">
+        <field name="name">sale.order.list.dsm</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="dsm_canal" optional="show"/>
+                <field name="dsm_bc_numero" optional="show"/>
+            </field>
+            <field name="invoice_status" position="before">
+                <field name="dsm_taux_livraison" string="Livré %" widget="progressbar" optional="hide"/>
+                <field name="dsm_statut" widget="badge" optional="show"
+                       decoration-info="dsm_statut in ('confirmee', 'en_preparation')"
+                       decoration-primary="dsm_statut == 'prete'"
+                       decoration-warning="dsm_statut == 'partielle'"
+                       decoration-success="dsm_statut in ('livree', 'facturee')"
+                       decoration-muted="dsm_statut in ('recue', 'annulee')"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- ═══ Recherche ═══ -->
+    <record id="view_sales_order_filter_dsm" model="ir.ui.view">
+        <field name="name">sale.order.search.dsm</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="dsm_bc_numero"/>
+                <field name="dsm_liste_id"/>
+                <separator/>
+                <filter string="Institutionnel" name="dsm_institutionnel"
+                        domain="[('dsm_canal', '=', 'institutionnel')]"/>
+                <filter string="Comptoir" name="dsm_comptoir"
+                        domain="[('dsm_canal', '=', 'comptoir')]"/>
+                <separator/>
+                <filter string="À préparer / en cours" name="dsm_a_traiter"
+                        domain="[('dsm_statut', 'in', ('confirmee', 'en_preparation', 'prete', 'partielle'))]"/>
+                <filter string="Livraison en retard" name="dsm_en_retard"
+                        domain="[('dsm_statut', 'in', ('confirmee', 'en_preparation', 'prete', 'partielle')), ('commitment_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Suivi" name="groupby_dsm_statut" context="{'group_by': 'dsm_statut'}"/>
+                <filter string="Canal" name="groupby_dsm_canal" context="{'group_by': 'dsm_canal'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ═══ Kanban de suivi ═══ -->
+    <record id="view_sale_order_kanban_dsm_suivi" model="ir.ui.view">
+        <field name="name">sale.order.kanban.dsm.suivi</field>
+        <field name="model">sale.order</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="dsm_statut" group_create="0" group_delete="0"
+                    group_edit="0" records_draggable="0" quick_create="0" sample="1">
+                <field name="currency_id"/>
+                <field name="dsm_canal"/>
+                <field name="dsm_statut"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="amount_total" widget="monetary"/>
+                        </div>
+                        <field name="partner_id" class="text-truncate"/>
+                        <div class="text-muted small" t-if="record.dsm_bc_numero.raw_value">
+                            BC : <field name="dsm_bc_numero"/>
+                        </div>
+                        <div class="text-muted small" t-if="record.commitment_date.raw_value">
+                            Livraison souhaitée : <field name="commitment_date" widget="date"/>
+                        </div>
+                        <field name="dsm_taux_livraison" widget="progressbar"
+                               invisible="dsm_statut not in ('partielle',)"/>
+                        <footer>
+                            <span t-attf-class="badge #{record.dsm_canal.raw_value == 'institutionnel' ? 'text-bg-primary' : 'text-bg-secondary'}">
+                                <field name="dsm_canal"/>
+                            </span>
+                            <div class="ms-auto">
+                                <field name="user_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ═══ Actions ═══ -->
+    <record id="action_dsm_suivi_commandes" model="ir.actions.act_window">
+        <field name="name">Suivi des commandes</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_sale_order_kanban_dsm_suivi')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('sale.view_order_tree')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale.view_order_form')})]"/>
+        <field name="domain">[('dsm_statut', '!=', 'annulee')]</field>
+        <field name="search_view_id" ref="sale.view_sales_order_filter"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune commande à suivre</p>
+            <p>Chaque commande avance automatiquement : Reçue, Confirmée,
+               En préparation, Prête, Partiellement livrée, Livrée, Facturée.</p>
+        </field>
+    </record>
+
+    <record id="action_dsm_commandes_institutionnelles" model="ir.actions.act_window">
+        <field name="name">Commandes institutionnelles</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('sale.view_quotation_tree')}),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_sale_order_kanban_dsm_suivi')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale.view_order_form')})]"/>
+        <field name="domain">[('dsm_canal', '=', 'institutionnel')]</field>
+        <field name="context">{'default_dsm_canal': 'institutionnel'}</field>
+        <field name="search_view_id" ref="sale.view_sales_order_filter"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créer une commande institutionnelle</p>
+            <p>Saisissez le N° de bon de commande de l'établissement ; il sera
+               repris sur le bon de livraison et la facture.</p>
+        </field>
+    </record>
+
+    <record id="action_dsm_commandes_comptoir" model="ir.actions.act_window">
+        <field name="name">Commandes comptoir</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('sale.view_quotation_tree')}),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_sale_order_kanban_dsm_suivi')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('sale.view_order_form')})]"/>
+        <field name="domain">[('dsm_canal', '=', 'comptoir')]</field>
+        <field name="context">{'default_dsm_canal': 'comptoir'}</field>
+        <field name="search_view_id" ref="sale.view_sales_order_filter"/>
+    </record>
+</odoo>

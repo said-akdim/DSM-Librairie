@@ -19,7 +19,7 @@
                        decoration-danger="error_count &gt; 0"/>
                 <field name="po_count" string="Bons de commande"/>
                 <field name="state" widget="badge"
-                       decoration-secondary="state == 'draft'"
+                       decoration-muted="state == 'draft'"
                        decoration-warning="state == 'imported'"
                        decoration-success="state == 'po_created'"/>
             </list>
@@ -97,11 +97,12 @@
                             <!-- Bandeau d'alerte si des erreurs existent -->
                             <div class="alert alert-warning" role="alert"
                                  invisible="error_count == 0">
-                                <i class="fa fa-exclamation-triangle"/>
+                                <i class="fa fa-exclamation-triangle" title="Erreurs"/>
                                 <b><field name="error_count" readonly="1"/> article(s) non trouvé(s)</b>
                                 — vérifiez les codes EAN13 dans Odoo.
                             </div>
 
+                            <field name="line_ids">
                             <list name="lines" editable="bottom"
                                   decoration-danger="state == 'error'"
                                   decoration-warning="state == 'warning'"
@@ -122,6 +123,7 @@
                                        decoration-success="state == 'ok'"/>
                                 <field name="message" optional="show" readonly="1"/>
                             </list>
+                            </field>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="notes" placeholder="Notes internes…"/>

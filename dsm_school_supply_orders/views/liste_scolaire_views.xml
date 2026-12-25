@@ -18,7 +18,7 @@
                 <field name="titre_count" string="Titres"/>
                 <field name="po_count" string="Bons de commande"/>
                 <field name="state" widget="badge"
-                       decoration-secondary="state == 'brouillon'"
+                       decoration-muted="state == 'brouillon'"
                        decoration-info="state == 'validee'"
                        decoration-success="state == 'commande'"/>
             </list>
@@ -87,6 +87,7 @@
 
                     <notebook>
                         <page string="Titres adoptés" name="titres">
+                            <field name="ligne_ids">
                             <list name="titres_list" editable="bottom"
                                   decoration-info="qty_estimation &gt; 0"
                                   decoration-muted="qty_estimation == 0">
@@ -119,6 +120,7 @@
                                         class="btn-primary btn-sm"
                                         title="Créer un bon de commande pour ce titre"/>
                             </list>
+                            </field>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="notes" placeholder="Notes internes…"/>
