@@ -47,28 +47,33 @@ class ProductProduct(models.Model):
             })
         return super().write(vals)
 
+    @api.model
+    def _code_13_problem(self, code):
+        """Dit en clair pourquoi un code est refusé, ou False s'il a 13 chiffres."""
+        if is_code_13(code):
+            return False
+        if re.fullmatch(r'[0-9]+', str(code)):
+            return _("%s chiffres au lieu de 13", len(str(code)))
+        return _("seuls 13 chiffres sont acceptés, sans lettre, espace ni tiret")
+
     def _check_code_13(self, vals):
         self.ensure_one()
         # Pendant l'installation d'un module, ses propres articles sont acceptés.
         if self.type == 'service' or not self.env.registry.ready:
             return
-        labels = {
-            'barcode': _("Le code-barres"),
-            'default_code': _("La référence interne"),
-        }
         errors = []
         for field in CODE_FIELDS:
             code = vals.get(field)
-            if not code or is_code_13(code):
+            reason = code and self._code_13_problem(code)
+            if not reason:
                 continue
-            code = str(code)
-            if re.fullmatch(r'[0-9]+', code):
-                reason = _("%s chiffres au lieu de 13", len(code))
+            if field == 'barcode':
+                error = _("Le code-barres « %(code)s » est refusé : %(reason)s.",
+                          code=code, reason=reason)
             else:
-                reason = _("seuls 13 chiffres sont acceptés, sans lettre, espace ni tiret")
-            error = _("%(field)s « %(code)s » est refusé(e) : %(reason)s.",
-                      field=labels[field], code=code, reason=reason)
-            if re.fullmatch(r'[0-9]{12}', code):
+                error = _("La référence interne « %(code)s » est refusée : %(reason)s.",
+                          code=code, reason=reason)
+            if re.fullmatch(r'[0-9]{12}', str(code)):
                 error += " " + _("Si l'article porte un code à 12 chiffres, ajoutez un 0 devant.")
             errors.append(error)
         if errors:

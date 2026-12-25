@@ -1,24 +1,11 @@
 from odoo.exceptions import ValidationError
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import tagged
 
-CODE = '2990000000017'
-OTHER_CODE = '2990000000024'
+from .common import CODE, OLD_CODE, OTHER_CODE, ProductCodeCommon
 
 
 @tagged('post_install', '-at_install')
-class TestProductCode(TransactionCase):
-
-    def _create(self, model='product.template', **vals):
-        return self.env[model].create({'name': "Article test", 'type': 'consu', **vals})
-
-    def _old_product(self, **codes):
-        """Article enregistré avant le contrôle, avec un code non conforme."""
-        product = self._create('product.product')
-        for field, code in codes.items():
-            self.env.cr.execute(
-                f'UPDATE product_product SET {field} = %s WHERE id = %s', (code, product.id))
-        product.invalidate_recordset()
-        return product
+class TestProductCode(ProductCodeCommon):
 
     def test_accept_13_digits_and_empty(self):
         for model in ('product.template', 'product.product'):
@@ -52,18 +39,24 @@ class TestProductCode(TransactionCase):
         self.assertFalse(result['ids'])
         self.assertIn('36192103104878', result['messages'][0]['message'])
 
+    def test_message_agreement(self):
+        with self.assertRaisesRegex(ValidationError, "Le code-barres « 123 » est refusé :"):
+            self._create(barcode='123')
+        with self.assertRaisesRegex(ValidationError, "La référence interne « 123 » est refusée :"):
+            self._create(default_code='123')
+
     def test_message_for_12_digits(self):
         with self.assertRaisesRegex(ValidationError, "ajoutez un 0 devant"):
             self._create(barcode='195439950061')
 
     def test_old_product_stays_editable(self):
-        product = self._old_product(barcode='978-2-01-627099-8', default_code='-99998')
+        product = self._old_product(barcode=OLD_CODE, default_code='-99998')
         product.write({'name': "Nouveau nom", 'list_price': 12})
-        product.write({'barcode': '978-2-01-627099-8', 'default_code': '-99998'})
+        product.write({'barcode': OLD_CODE, 'default_code': '-99998'})
         product.product_tmpl_id.write({'list_price': 15, 'default_code': '-99998'})
         self.assertEqual(product.default_code, '-99998')
         with self.assertRaises(ValidationError), self.cr.savepoint():
-            product.barcode = '978-2-01-627099-9'
+            product.barcode = '999-9-99-999999-2'
         product.barcode = OTHER_CODE
         self.assertEqual(product.barcode, OTHER_CODE)
 
